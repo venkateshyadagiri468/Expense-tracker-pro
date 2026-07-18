@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker Pro — Modern Personal Finance Dashboard</title>
+  <meta name="description" content="Manage your personal budget, track expenses and income, visualize categories, and export data in a premium dashboard built using vanilla JavaScript.">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="logo-section">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="1" x2="12" y2="23"></line>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+        </svg>
+        <h1 class="app-title">Expense Tracker Pro</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="btnShortcutsGuide" title="Keyboard Shortcuts (Ctrl+/)">
+          <i data-lucide="keyboard"></i>
+          <span class="sr-only">Keyboard Shortcuts</span>
+        </button>
+        <button class="btn btn-secondary" id="btnSetBudget" title="Adjust Monthly Budget">
+          <i data-lucide="target"></i>
+          <span>Set Budget</span>
+        </button>
+        <button class="btn btn-icon" id="btnThemeToggle" title="Toggle Theme (Ctrl+D)">
+          <i data-lucide="sun" class="theme-icon-light" style="display: none;"></i>
+          <i data-lucide="moon" class="theme-icon-dark"></i>
+          <span class="sr-only">Toggle Theme</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- Top Metrics (5 Row Grid) -->
+      <section class="metrics-grid">
+        <!-- Balance Card -->
+        <div class="metric-card metric-balance animate-slide-up stagger-1">
+          <div class="metric-card-header">
+            <span>Total Balance</span>
+            <i data-lucide="credit-card"></i>
+          </div>
+          <div class="metric-value" id="valBalance">₹0</div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary);">Net Available Funds</div>
+        </div>
+
+        <!-- Income Card -->
+        <div class="metric-card metric-income animate-slide-up stagger-2">
+          <div class="metric-card-header">
+            <span>Income</span>
+            <i data-lucide="arrow-down-right"></i>
+          </div>
+          <div class="metric-value" id="valIncome" style="color: var(--color-income);">₹0</div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary);">Total Cash Inflow</div>
+        </div>
+
+        <!-- Expense Card -->
+        <div class="metric-card metric-expense animate-slide-up stagger-3">
+          <div class="metric-card-header">
+            <span>Expenses</span>
+            <i data-lucide="arrow-up-right"></i>
+          </div>
+          <div class="metric-value" id="valExpense" style="color: var(--color-expense);">₹0</div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary);">Total Cash Outflow</div>
+        </div>
+
+        <!-- Savings Card -->
+        <div class="metric-card metric-savings animate-slide-up stagger-4">
+          <div class="metric-card-header">
+            <span>Savings</span>
+            <i data-lucide="piggy-bank"></i>
+          </div>
+          <div class="metric-value" id="valSavings" style="color: #8b5cf6;">₹0</div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary);">Income - Expenses</div>
+        </div>
+
+        <!-- Budget Remaining Card -->
+        <div class="metric-card metric-budget animate-slide-up stagger-5">
+          <div class="metric-card-header">
+            <span>Budget Remaining</span>
+            <i data-lucide="target"></i>
+          </div>
+          <div class="metric-value" id="valBudgetRemaining">₹0</div>
+          <div class="budget-progress-container">
+            <div class="budget-progress-meta">
+              <span id="budgetPercentLabel">0% Spent</span>
+              <span id="budgetLimitLabel">Limit: ₹20,000</span>
+            </div>
+            <div class="budget-progress-track">
+              <div class="budget-progress-bar" id="budgetProgressBar"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts & Visual Analytics Section -->
+      <section class="analytics-row">
+        <!-- Left: Pie Chart -->
+        <div class="card chart-card animate-slide-up stagger-4">
+          <div class="chart-header">
+            <h3 class="chart-title">Expenses by Category</h3>
+            <i data-lucide="pie-chart" style="color: var(--text-muted); width: 18px;"></i>
+          </div>
+          <div class="chart-container">
+            <canvas id="categoryPieCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: Bar Chart with Toggle tabs -->
+        <div class="card chart-card animate-slide-up stagger-5">
+          <div class="chart-header">
+            <h3 class="chart-title" id="barChartTitle">Monthly Spending Trends</h3>
+            <div style="display: flex; gap: 4px; background: var(--bg-input); padding: 3px; border-radius: var(--radius-md);">
+              <button class="btn btn-secondary" id="tabMonthlyTrend" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: var(--radius-sm); border: none; background: var(--bg-card);">Trend</button>
+              <button class="btn btn-secondary" id="tabIncomeExpense" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-secondary);">Income vs Expense</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <!-- Canvas placeholders dynamically switched -->
+            <canvas id="monthlyExpenseCanvas"></canvas>
+            <canvas id="incomeExpenseCanvas" style="display: none;"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics Sub-Statistics Mini Cards -->
+      <section class="stats-row animate-slide-up stagger-5">
+        <!-- Highest Expense -->
+        <div class="stat-mini-card">
+          <span class="stat-label">Highest Expense</span>
+          <span class="stat-value" id="statHighestExpense" style="color: var(--color-expense);">₹0</span>
+          <span class="stat-desc">Single transaction max</span>
+        </div>
+        <!-- Highest Income -->
+        <div class="stat-mini-card">
+          <span class="stat-label">Highest Income</span>
+          <span class="stat-value" id="statHighestIncome" style="color: var(--color-income);">₹0</span>
+          <span class="stat-desc">Single inflow max</span>
+        </div>
+        <!-- Average Spending -->
+        <div class="stat-mini-card">
+          <span class="stat-label">Average Spending</span>
+          <span class="stat-value" id="statAverageSpending">₹0</span>
+          <span class="stat-desc">Per expense transaction</span>
+        </div>
+        <!-- Total Count -->
+        <div class="stat-mini-card">
+          <span class="stat-label">Total Transactions</span>
+          <span class="stat-value" id="statTxCount">0</span>
+          <span class="stat-desc">Total processed rows</span>
+        </div>
+        <!-- Top Category -->
+        <div class="stat-mini-card">
+          <span class="stat-label">Top Expense Category</span>
+          <span class="stat-value" id="statTopCategory">N/A</span>
+          <span class="stat-desc" id="statTopCategoryAmount">₹0 Total</span>
+        </div>
+      </section>
+
+      <!-- Filters & CSV Actions Toolbar -->
+      <section class="card toolbar-card animate-slide-up">
+        <div class="toolbar-layout">
+          <!-- Filters on Left -->
+          <div class="toolbar-filters">
+            <!-- Search Text -->
+            <div class="search-wrapper">
+              <input type="text" class="search-input" id="filterSearch" placeholder="Search by title, category, notes... (Ctrl+F)">
+              <i data-lucide="search"></i>
+            </div>
+            
+            <!-- Category Selector -->
+            <select class="select-filter" id="filterCategory">
+              <option value="">All Categories</option>
+              <!-- Filled in dynamically from constants.js -->
+            </select>
+
+            <!-- Type Selector -->
+            <select class="select-filter" id="filterType">
+              <option value="">All Types</option>
+              <option value="income">Income Only</option>
+              <option value="expense">Expenses Only</option>
+            </select>
+
+            <!-- Month Quick Filter -->
+            <input type="month" class="date-input-filter" id="filterMonth" title="Select Month">
+
+            <!-- Custom Date Range -->
+            <div class="custom-date-range">
+              <input type="date" class="date-input-filter" id="filterDateFrom" title="Start Date">
+              <span>to</span>
+              <input type="date" class="date-input-filter" id="filterDateTo" title="End Date">
+            </div>
+
+            <!-- Reset Filters -->
+            <button class="btn btn-secondary" id="btnResetFilters" style="padding: 0.5rem 0.8rem; font-size: 0.8rem; height: 38px;" title="Reset all active filters">
+              <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <!-- Actions on Right -->
+          <div class="toolbar-actions">
+            <button class="btn btn-secondary" id="btnExportCSV" title="Export transactions to CSV file">
+              <i data-lucide="download"></i>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transaction List Section -->
+      <section class="card transactions-card animate-slide-up">
+        <div class="transactions-header">
+          <h2 class="transactions-title" id="transactionsCountHeader">Transactions</h2>
+          <div style="font-size: 0.85rem; color: var(--text-secondary);" id="filterNotice">Showing all items</div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="transactions-table-container" id="txTableContainer">
+          <table class="transactions-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Title / Notes</th>
+                <th>Amount</th>
+                <th style="text-align: right; width: 100px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody">
+              <!-- Rendered Dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State Container -->
+        <div class="empty-state" id="txEmptyState" style="display: none;">
+          <div class="empty-state-illust">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5h.007v.008H3.75V4.5Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3 10.5h18M3 14.25h18M16.5 5.25h3.75m0 0v3.75m0-3.75L13.5 10.5" />
+            </svg>
+          </div>
+          <h4 class="empty-state-title">No transactions found</h4>
+          <p class="empty-state-subtitle">Get started by creating a transaction, or adjust your current filter choices.</p>
+          <button class="btn btn-primary" id="btnEmptyAdd" style="margin-top: 15px;">
+            <i data-lucide="plus"></i>
+            <span>Add Transaction</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Add Button (+) -->
+    <button class="fab" id="fabAddTransaction" title="Add New Transaction (Ctrl+N)">
+      <i data-lucide="plus"></i>
+      <span class="sr-only">New Transaction</span>
+    </button>
+
+    <!-- Modal: Add / Edit Transaction -->
+    <div class="modal-backdrop" id="modalTransaction">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title" id="transactionModalTitle">Add Transaction</h3>
+          <button class="modal-close" id="btnCloseTxModal">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        
+        <form class="modal-form" id="formTransaction" novalidate>
+          <input type="hidden" id="txId" value="">
+          
+          <!-- Type (Income/Expense Segmented Button) -->
+          <div class="form-group">
+            <label class="form-label">Transaction Type</label>
+            <div class="type-selector-group">
+              <div class="type-option">
+                <input type="radio" name="txType" id="typeExpense" value="expense" checked>
+                <label for="typeExpense" class="type-label type-label-expense">
+                  <i data-lucide="arrow-up-right"></i>
+                  <span>Expense</span>
+                </label>
+              </div>
+              <div class="type-option">
+                <input type="radio" name="txType" id="typeIncome" value="income">
+                <label for="typeIncome" class="type-label type-label-income">
+                  <i data-lucide="arrow-down-right"></i>
+                  <span>Income</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-error-message" id="errTxType"></div>
+          </div>
+
+          <!-- Title -->
+          <div class="form-group">
+            <label for="txTitle" class="form-label">Title</label>
+            <input type="text" id="txTitle" class="form-input" placeholder="e.g., Grocery Shopping, Salary" required maxlength="60">
+            <div class="form-error-message" id="errTxTitle"></div>
+          </div>
+
+          <!-- Row for Amount & Date -->
+          <div class="form-row">
+            <!-- Amount -->
+            <div class="form-group">
+              <label for="txAmount" class="form-label">Amount (₹)</label>
+              <input type="number" id="txAmount" class="form-input" placeholder="e.g., 2500" required min="0.01" step="0.01">
+              <div class="form-error-message" id="errTxAmount"></div>
+            </div>
+            <!-- Date -->
+            <div class="form-group">
+              <label for="txDate" class="form-label">Date</label>
+              <input type="date" id="txDate" class="form-input" required>
+              <div class="form-error-message" id="errTxDate"></div>
+            </div>
+          </div>
+
+          <!-- Category -->
+          <div class="form-group">
+            <label for="txCategory" class="form-label">Category</label>
+            <select id="txCategory" class="form-select" required>
+              <option value="" disabled selected>Choose a category</option>
+              <!-- Filled in dynamically from constants.js -->
+            </select>
+            <div class="form-error-message" id="errTxCategory"></div>
+          </div>
+
+          <!-- Notes -->
+          <div class="form-group">
+            <label for="txNotes" class="form-label">Notes (Optional)</label>
+            <textarea id="txNotes" class="form-textarea" placeholder="Describe this transaction in brief..." maxlength="250"></textarea>
+            <div class="form-error-message" id="errTxNotes"></div>
+          </div>
+
+          <!-- Modal Actions -->
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="btnCancelTxModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btnSubmitTxForm">Save Transaction</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Set Monthly Budget -->
+    <div class="modal-backdrop" id="modalBudget">
+      <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Configure Budget</h3>
+          <button class="modal-close" id="btnCloseBudgetModal">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <form class="modal-form" id="formBudget" novalidate>
+          <div class="form-group">
+            <label for="budgetLimitInput" class="form-label">Monthly Budget Limit (₹)</label>
+            <input type="number" id="budgetLimitInput" class="form-input" placeholder="e.g., 20000" required min="1" step="500">
+            <div class="form-error-message" id="errBudgetLimit"></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="btnCancelBudgetModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Budget</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Keyboard Shortcuts Guide -->
+    <div class="modal-backdrop" id="modalShortcuts">
+      <div class="modal-content" style="max-width: 450px;">
+        <div class="modal-header">
+          <h3 class="modal-title">Keyboard Shortcuts</h3>
+          <button class="modal-close" id="btnCloseShortcutsModal">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="shortcut-list">
+          <div class="shortcut-item">
+            <span class="shortcut-name">New Transaction</span>
+            <div class="shortcut-keys">
+              <kbd class="kb-shortcut-badge">Ctrl</kbd> + <kbd class="kb-shortcut-badge">N</kbd>
+            </div>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-name">Focus Search Input</span>
+            <div class="shortcut-keys">
+              <kbd class="kb-shortcut-badge">Ctrl</kbd> + <kbd class="kb-shortcut-badge">F</kbd>
+            </div>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-name">Toggle Dark / Light Theme</span>
+            <div class="shortcut-keys">
+              <kbd class="kb-shortcut-badge">Ctrl</kbd> + <kbd class="kb-shortcut-badge">D</kbd>
+            </div>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-name">View Shortcuts Guide</span>
+            <div class="shortcut-keys">
+              <kbd class="kb-shortcut-badge">Ctrl</kbd> + <kbd class="kb-shortcut-badge">/</kbd>
+            </div>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-name">Close Active Modal / Escape</span>
+            <div class="shortcut-keys">
+              <kbd class="kb-shortcut-badge">Esc</kbd>
+            </div>
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top: 20px;">
+          <button class="btn btn-primary" id="btnDismissShortcuts" style="width: 100%;">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <!-- Scripts -->
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Entry Point Application -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
